@@ -4,7 +4,10 @@
    Depends on window.Twenty (main.js) and window.STYLES (data.js).
    ───────────────────────────────────────────────────────────────────────── */
 (() => {
-  const T = window.Twenty;
+  const T = window.Twenty || {
+    reduce: true, fine: false, pad: n => String(n).padStart(2, '0'),
+    setActive() {}, clearStyle() {},
+  };
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const pad = T.pad;
@@ -42,6 +45,7 @@
     const done = () => {
       toast.textContent = `Copied ${hex}`;
       toastTw && toastTw.kill();
+      if (T.reduce) return;
       toastTw = gsap.timeline().fromTo(toast, { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: 'expo.out' }).to(toast, { opacity: 0, duration: 0.4, delay: 1.4 });
     };
     navigator.clipboard ? navigator.clipboard.writeText(hex).then(done, done) : done();

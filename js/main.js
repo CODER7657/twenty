@@ -11,6 +11,27 @@
    nearest-card focus; keyboard stepping; posters come alive when in focus.
    ───────────────────────────────────────────────────────────────────────── */
 (() => {
+  let lenis = null;
+  const showStatic = window.showStaticPage;
+  function fallback() {
+    clearTimeout(window.loaderTimeout);
+    showStatic();
+    try { lenis?.destroy(); } catch {}
+    try { window.ScrollTrigger?.getAll().forEach(trigger => trigger.kill()); } catch {}
+    try { window.gsap?.globalTimeline.clear(); } catch {}
+    if (window.Twenty) window.Twenty.reduce = true;
+  }
+  window.showStaticPage = fallback;
+  if (!document.querySelector('.loader') ||
+      !['gsap', 'ScrollTrigger', 'SplitText', 'ScrambleTextPlugin', 'Lenis', 'BABYLON', 'Core'].every(name => window[name])) {
+    return fallback();
+  }
+  // The scripts arrived, so give the loader and intro their own time to finish.
+  clearTimeout(window.loaderTimeout);
+  window.loaderTimeout = setTimeout(fallback, 20000);
+  try { boot(); } catch { fallback(); }
+
+  function boot() {
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const root = document.documentElement;
@@ -28,7 +49,7 @@
   };
 
   /* ── Smooth scroll ── */
-  let lenis = null, velocity = 0;
+  let velocity = 0;
   if (!reduce) {
     lenis = new Lenis({ lerp: 0.11, smoothWheel: true, wheelMultiplier: 0.9 });
     if (location.hash === '#qa' || location.search.includes('qa')) window.__lenis = lenis; // test hook
@@ -371,7 +392,7 @@
       .from('.hero-meta span, .hero-lede, .hero-cue, .hero-side, .nav > *', { y: 20, opacity: 0, duration: 1, stagger: 0.06 }, '<0.4')
       .add(() => { $$('.hero-meta span').forEach((el, k) => gsap.delayedCall(k * 0.12, () => scramble(el, el.textContent, 0.9))); }, '<')
       .from('.hero-set', { y: 16, opacity: 0, duration: 0.9 }, '<0.2')
-      .add(() => { $('.loader').remove(); lenis && lenis.start(); heroWave(); gsap.set('.hero-title [class*="-mask"]', { overflow: 'visible' }); initMorph(); });
+      .add(() => { $('.loader').remove(); lenis && lenis.start(); heroWave(); gsap.set('.hero-title [class*="-mask"]', { overflow: 'visible' }); initMorph(); clearTimeout(window.loaderTimeout); });
     return tl;
   }
 
@@ -655,6 +676,7 @@
   /* ── Boot ── */
   setAccent(CORE_DEFAULT.glow[0], CORE_DEFAULT.glow[1]);
   runLoader().then(() => {
+    if (root.classList.contains('no-motion')) return;
     intro();
     scenes();
     ScrollTrigger.sort();
@@ -673,5 +695,6 @@
       if (Math.abs(lenis ? lenis.velocity : 0) > 0.05) { idleSince = performance.now(); return; }
       if (dirty && performance.now() - idleSince > 500) { dirty = false; ScrollTrigger.refresh(); lastH = document.body.scrollHeight; }
     });
-  });
+  }).catch(fallback);
+  }
 })();

@@ -571,6 +571,17 @@
   </symbol>
 </svg>
 
+<script>
+  // Start before the blocking CDN requests, including ones that never finish.
+  window.showStaticPage = function () {
+    document.querySelector('.loader')?.remove();
+    document.body.classList.remove('is-loading');
+    document.documentElement.classList.add('index-static', 'no-motion');
+    document.documentElement.classList.remove('lenis-stopped');
+    document.querySelectorAll('.sec-head, .matcher-head, .col-grid, .clash').forEach(el => el.classList.add('in'));
+  };
+  window.loaderTimeout = setTimeout(() => window.showStaticPage(), 12000);
+</script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/ScrollTrigger.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/SplitText.min.js"></script>
